@@ -3,13 +3,13 @@
 #   laf NAME [-e claude|kilo] [-d] [--here] [-p PROMPT]      start or reattach (several names need -d)
 #   laf --list [GLOB] [-v]      laf --read NAME [LINES] [PAGE]      laf --import [GLOB] [--confirm]
 #   laf --stop NAME|GLOB...     laf --delete NAME|GLOB... [--history] [--confirm]     laf --update
-#   lafc / lafk                 laf -e claude / laf -e kilo
+#   lafc / lafk / lafm          laf -e claude / laf -e kilo / laf -e mcode
 
 CFG="${LAF_CONFIG:-$HOME/.config/laf/config}"
 INSTALL_URL="${LAF_INSTALL_URL:-https://raw.githubusercontent.com/shekhar7x/lean-agents-framework/main/bin/setup.sh}"
 REG="${LAF_STATE:-$HOME/.local/state/laf}/agents.tsv"   # name engine dir created started task
 [ -f "$CFG" ] && . "$CFG"
-case "$(basename "$0")" in lafc) alias_e=claude ;; lafk) alias_e=kilo ;; *) alias_e="" ;; esac
+case "$(basename "$0")" in lafc) alias_e=claude ;; lafk) alias_e=kilo ;; lafm) alias_e=mcode ;; *) alias_e="" ;; esac
 
 # ---------- helpers
 usage() { echo "laf: unknown usage. Run 'laf --help' for the commands." >&2; exit 2; }
@@ -23,9 +23,9 @@ START OR REOPEN
   laf NAME -d                   same, but in the background (no attach)
   laf NAME -d -p "task"         ... and give it a first task (--prompt)
   laf rs0 rs1 rs2 -d -p "task"  start several at once (more than one name needs -d)
-  laf NAME -e kilo              pick the engine for a new agent: claude (default) or kilo
+  laf NAME -e kilo              pick the engine for a new agent: claude (default), kilo or mcode
   laf NAME --here               re-record NAME's folder as the current folder
-  lafc / lafk                   shortcuts for -e claude / -e kilo
+  lafc / lafk / lafm            shortcuts for -e claude / -e kilo / -e mcode
 
 SEE WHAT IS RUNNING
   laf, laf --list, laf -l       all agents: state, last activity, folder, task
@@ -98,9 +98,11 @@ guess_engine() {   # the pane's own program decides first; wrappers like klc.sh 
   case "$(pane_fmt "$1" '#{pane_current_command}')" in
     claude|[0-9]*.[0-9]*.[0-9]*) echo claude; return ;;
     *kilo*|opencode)             echo kilo; return ;;
+    mcode*)                      echo mcode; return ;;
   esac
   procs=$(pane_processes "$1")
   if   grep -Eq '(^|[ /])\.?kilo( |$)' <<<"$procs"; then echo kilo
+  elif grep -Eq '(^|[ /])mcode( |$)|@minimax-ai/code' <<<"$procs"; then echo mcode
   elif grep -Eq '(^|[ /])claude( |$)' <<<"$procs"; then echo claude
   fi
 }
@@ -157,10 +159,19 @@ kilo_cmd() {
   else echo "laf: could not name the kilo session; starting an unnamed one" >&2; echo "kilo$f$pq"; fi
 }
 
+mcode_cmd() {
+  local f="" pq=""
+  [ -n "$LAF_MCODE_MODEL" ] && f=" -m $(printf %q "$LAF_MCODE_MODEL")"
+  [ -n "$3" ] && pq=" $(printf %q "$3")"
+  grep -rqsF -- "$2" "${MINIMAX_DATA_DIR:-$HOME/.minimax}" 2>/dev/null && f="$f --continue"
+  echo "mcode$f$pq"
+}
+
 engine_cmd() {
   case "$1" in
     claude) claude_cmd "$2" "$3" "$4" ;;
     kilo)   kilo_cmd "$2" "$3" "$4" ;;
+    mcode)  mcode_cmd "$2" "$3" "$4" ;;
   esac
 }
 
@@ -264,7 +275,7 @@ delete_kilo_history() {   # name
   kilo session delete "$sid" >/dev/null 2>&1 && echo "deleted kilo session $sid"
 }
 delete_history() {   # name engine dir
-  case "$2" in kilo) delete_kilo_history "$1" ;; *) delete_claude_history "$1" "$3" ;; esac
+  case "$2" in kilo) delete_kilo_history "$1" ;; mcode) ;; *) delete_claude_history "$1" "$3" ;; esac
 }
 
 delete_one() {   # name with_history
@@ -431,7 +442,7 @@ start_dir() { if [ -n "$rd" ] && [ "$here" = 0 ]; then echo "$rd"; else echo "$P
 
 check_start() {   # engine dir
   [ -d "$2" ] || { echo "laf: recorded dir is gone: $2 (use --here)" >&2; return 1; }
-  case "$1" in claude|kilo) ;; *) echo "laf: unknown engine '$1' (claude, kilo)" >&2; return 2 ;; esac
+  case "$1" in claude|kilo|mcode) ;; *) echo "laf: unknown engine '$1' (claude, kilo, mcode)" >&2; return 2 ;; esac
   command -v "$1" >/dev/null || { echo "laf: '$1' is not installed" >&2; return 1; }
 }
 

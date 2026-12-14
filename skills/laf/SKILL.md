@@ -1,6 +1,6 @@
 ---
 name: laf
-description: Start, watch and talk to other coding agents that run in tmux with the laf command. Use when asked to spin up, run in the background, split work across, or check on other agents (names like rs0..rs3, ml0..ml10).
+description: Start, watch and talk to other coding agents that run in tmux with the laf command (engines: claude, kilo, mcode via lafm). Use when asked to spin up, run in the background, split work across, or check on other agents (names like rs0..rs3, ml0..ml10).
 ---
 
 # laf: agents in tmux
@@ -11,7 +11,7 @@ A plain word is an agent name; everything else is a flag.
 
 **Start workers** (in the background, in the current folder):
 `laf rs1 -d -p "the task, one sentence, or: read tasks/rs1.md and do it"`
-Several at once: `laf rs1 rs2 rs3 -d -p "task"`. Add `-e kilo` for cheap bulk work; keep claude (the default) for review and judgment.
+Several at once: `laf rs1 rs2 rs3 -d -p "task"`. Add `-e kilo` for cheap bulk work; keep claude (the default) for review and judgment. `-e mcode` runs MiniMax Code.
 The task is delivered when the worker starts or restarts. If it is already running the task is NOT sent: message it instead.
 
 **See who is running:** `laf` lists everything. `laf --list rs+ -v` shows one group (`+` means any characters) with each agent's last output line.
@@ -30,5 +30,7 @@ tmux send-keys -t "=rs1:" Enter Enter
 Escape interrupts, a pause lets it register, the text goes in, then after 300 ms two Enters submit it. For anything longer than a sentence, write it to a file and send "read <path> and do it".
 
 **Stop a worker:** `laf --stop rs1` (or several: `laf --stop rs1 rs2`). Only stop workers you started; `laf rs1 -d` restarts it in the same folder.
+
+**MiniMax Code:** `lafm rs1 -d -p "task"` is `laf rs1 -e mcode -d -p "task"`. Pin a model with `LAF_MCODE_MODEL` in the config. laf never installs or signs in for you: run `mcode login` once, or `/login` in the TUI. A restarted mcode agent continues the latest session in its folder, so give each one its own folder.
 
 Models, Chrome and other settings live in `~/.config/laf/config`; don't change them for other agents. Give workers that edit code their own folder or branch.
