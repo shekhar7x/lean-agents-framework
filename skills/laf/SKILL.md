@@ -33,4 +33,21 @@ Escape interrupts, a pause lets it register, the text goes in, then after 300 ms
 
 **MiniMax Code:** `lafm rs1 -d -p "task"` is `laf rs1 -e mcode -d -p "task"`. Pin a model with `LAF_MCODE_MODEL` in the config. laf never installs or signs in for you: run `mcode login` once, or `/login` in the TUI. A restarted mcode agent continues the latest session in its folder, so give each one its own folder.
 
+## Get work delivered without burning the quota
+
+Every call an agent makes re-reads its whole context, so tokens go up with agents × calls × context size, not with output. Idle checking costs as much as working.
+
+- **Few at a time.** Run 3-4 workers at once, not a dozen. Queue the rest and start the next when one reports done.
+- **One task, one fresh worker.** Give each task its own short-lived name. Don't reuse a worker across days or unrelated tasks; when its context passes about 70K tokens, have it finish and stop, then start a new one.
+- **Write a contract, not a topic.** Put the task in `tasks/NAME.md` and send "read tasks/NAME.md and do it". It must hold:
+  1. Deliverable: one sentence, a thing that exists when done.
+  2. Files it owns (and files it must not touch).
+  3. Done check: one command that passes or fails (test, build, curl).
+  4. Budget: stop and report at about 150 tool calls, or when the check passes, whichever is first.
+  5. On finish: commit its own files and send one line: commit hash, check result, what is left.
+- **Verify by command, not by agent.** Run the done check yourself. Don't start a second agent to review what a command can confirm.
+- **Don't poll.** Read a worker with `laf --read` only when it is due, not in a loop. A worker with no edit in its last 30 calls is stuck: read its pane once, then either send one correcting message or `laf --stop` it and restart with a sharper contract.
+- **Split the roles.** The master writes contracts and reviews diffs; it does not watch panes or run the work itself. Use `-e kilo` for bulk edits and reading, claude for review and judgment.
+- **Check the burn.** After each batch, compare calls and commits per worker. Many calls with no commit means the contract was vague: fix the contract, don't add workers.
+
 Models, Chrome and other settings live in `~/.config/laf/config`; don't change them for other agents. Give workers that edit code their own folder or branch.
