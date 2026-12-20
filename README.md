@@ -97,6 +97,7 @@ A plain shell file, read every time an agent starts. Nothing personal lives in t
 
 ```sh
 LAF_ENGINE=claude          # default engine
+LAF_WORKSPACE=~/work       # folder where new agents start; agents that already have a folder keep it; `laf NAME --here` uses the current folder
 LAF_CLAUDE_MODEL=          # optional
 LAF_CHROME=0               # turn the Chrome extension off
 LAF_REMOTE=0               # turn Remote Control off

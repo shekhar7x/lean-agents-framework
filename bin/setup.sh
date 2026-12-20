@@ -47,6 +47,7 @@ case "${1:-install}" in
     if [ ! -f "$CFG" ]; then cat > "$CFG" <<'CFGEOF'
 # laf config: plain shell, read each time an agent starts. Uncomment what you need.
 # LAF_ENGINE=claude                      # default engine: claude | kilo | mcode
+# LAF_WORKSPACE=$HOME/Work/playground    # folder where NEW agents start (laf NAME --here uses the current folder instead)
 # LAF_CLAUDE_MODEL=
 # LAF_CHROME=0                           # claude: turn the Chrome extension off
 # LAF_REMOTE=0                           # claude: turn Remote Control off

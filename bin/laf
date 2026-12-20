@@ -24,7 +24,8 @@ START OR REOPEN
   laf NAME -d -p "task"         ... and give it a first task (--prompt)
   laf rs0 rs1 rs2 -d -p "task"  start several at once (more than one name needs -d)
   laf NAME -e kilo              pick the engine for a new agent: claude (default), kilo or mcode
-  laf NAME --here               re-record NAME's folder as the current folder
+  laf NAME --here               start NAME in the current folder (and record it), not the workspace
+                                new agents start in LAF_WORKSPACE (set it in the config file)
   lafc / lafk / lafm            shortcuts for -e claude / -e kilo / -e mcode
 
 SEE WHAT IS RUNNING
@@ -438,7 +439,14 @@ pick_engine() {
   e="${e:-${re:-${LAF_ENGINE:-claude}}}"
 }
 
-start_dir() { if [ -n "$rd" ] && [ "$here" = 0 ]; then echo "$rd"; else echo "$PWD"; fi; }
+start_dir() {   # --here: current folder; known agent: its recorded folder; new agent: LAF_WORKSPACE (config), else current folder
+  if [ "$here" = 1 ]; then echo "$PWD"
+  elif [ -n "$rd" ]; then echo "$rd"
+  elif [ -n "${LAF_WORKSPACE:-}" ]; then
+    if [ -d "$LAF_WORKSPACE" ]; then echo "$LAF_WORKSPACE"
+    else echo "laf: LAF_WORKSPACE is not a folder ($LAF_WORKSPACE), using the current folder" >&2; echo "$PWD"; fi
+  else echo "$PWD"; fi
+}
 
 check_start() {   # engine dir
   [ -d "$2" ] || { echo "laf: recorded dir is gone: $2 (use --here)" >&2; return 1; }
@@ -454,6 +462,7 @@ record_start() {   # dir
 start_agent() {
   local dir cmd; dir=$(start_dir)
   check_start "$e" "$dir" || exit $?
+  cd "$dir" || exit 1   # go to the workspace (or recorded/current folder) first, then start the agent from there
   cmd=$(engine_cmd "$e" "$n" "$dir" "$p")
   new_session "$n" "$dir" "$cmd" || exit 1
   record_start "$dir"
